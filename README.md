@@ -24,7 +24,8 @@ This repository documents a four-part engineering series:
 
 ## Infrastructure Architecture
 
-![image.png](attachment:f28bafd9-8150-45c9-b3b9-44e7dd3f33e6:image.png)
+<img width="506" height="497" alt="螢幕擷取畫面 2026-04-18 211920" src="https://github.com/user-attachments/assets/b73014bf-cdb5-4387-8822-a0c0ad623b20" />
+
 
 ## Part 1: Manual Building a K8s Cluster via kubeadm
 
@@ -48,7 +49,7 @@ This repository documents a four-part engineering series:
 
 **Install Calico over Flannel** — Flannel is simpler, but it uses VXLAN, which hides real pod IPs behind an overlay. This breaks MetalLB, because the load balancer cannot reach actual service endpoints. Calico with VXLAN disabled solves this cleanly. The MetalLB + Calico documentation was the key to resolving hours of debugging.
 
-**Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
+📌📌📌**Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
 
 ## Part 2: Ansible Automation
 
@@ -58,7 +59,7 @@ This repository documents a four-part engineering series:
 
 `kubeadm init` generates long, dynamic tokens and join commands that are difficult to parse reliably in Ansible. More importantly, being forced to read and copy this output reinforces understanding of the join mechanism. Everything else is automated; this step stays intentional.
 
-**Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
+📌📌📌**Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
 
 ## Part 3: Application Deployment
 
@@ -74,7 +75,8 @@ This repository documents a four-part engineering series:
 
 ### Architecture Overview
 
-![image.png](attachment:c81aaa03-8470-40da-931b-0a0275779109:image.png)
+<img width="828" height="505" alt="螢幕擷取畫面 2026-05-14 012521" src="https://github.com/user-attachments/assets/ffb6f586-62c6-47b7-a5bb-d7b16d2de9d8" />
+
 
 Our architecture is simple but effective, including 3 nodes:
 
@@ -86,7 +88,8 @@ Our architecture is simple but effective, including 3 nodes:
 
 The deployment flow I follow most of the time:
 
-![1_6zU-w10cBrjItVfHxREk1w.webp](attachment:89d6bec7-e218-4b72-a043-781ad75d53d1:1_6zU-w10cBrjItVfHxREk1w.webp)
+<img width="1100" height="80" alt="1_6zU-w10cBrjItVfHxREk1w" src="https://github.com/user-attachments/assets/acc20893-b359-468d-b1d7-786190d7ed50" />
+
 
 Once everything is wired correctly following the above deployment process, traffic flows from the client server will be like this:
 
@@ -100,7 +103,7 @@ Kubernetes pods are ephemeral. If a pod restarts, local data is gone. By mountin
 
 Let's Encrypt uses an HTTP-01 challenge to verify domain ownership. In a home lab, this means port 80 must be forwarded from the router to the cluster's Ingress IP. Without this, the certificate request stays `pending` indefinitely. Once forwarded, certificates are issued automatically and renew without intervention.
 
-**Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
+📌📌📌**Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
 
 ## Part 4: Observability & Backup
 
@@ -144,4 +147,4 @@ A lock file (`/tmp/backup.lock`) prevents overlapping runs. An SSH connectivity 
 
 Restoration is intentionally simple: specify the backup directory, run the script, data is pulled back to a local restore path.
 
-**Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
+📌📌📌**Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
