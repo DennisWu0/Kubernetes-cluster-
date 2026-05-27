@@ -1,2 +1,147 @@
-# Kubernetes-cluster-
+# Kubernetes Cluster Building and Application Deployment with Integrated Monitoring, Alerting, and Backup Systems
 A complete, hands-on journey building a production-grade Kubernetes environment from bare metal to observability.
+
+## Why This Project Exists
+
+Most Kubernetes tutorials hand you automation tools and call it a day. You run a script, the cluster appears, and you have no idea what actually happened under the hood. That works until something breaks.
+
+This project takes the opposite approach. **Every component is built and understood before it is automated.** The result is a full production-style K8s environment that I can deploy, debug, monitor, and recover — with confidence.
+
+---
+
+## Project Overview
+
+This repository documents a four-part engineering series:
+
+| Part | Focus | Key Technologies |
+| --- | --- | --- |
+| [1. Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm) | Build a K8s cluster from scratch | kubeadm, Calico, MetalLB. |
+| [2. Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main) | Automate cluster provisioning | Ansible. |
+| [3. From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0) | Deploy real open-source apps | Ingress, cert-manager, NFS, TLS, Docker, PV, PVC. |
+| [4. From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb) | Monitor, alert, back up, and restore | Prometheus, Grafana, Blackbox Exporter, rsync. |
+
+---
+
+## Infrastructure Architecture
+
+![image.png](attachment:f28bafd9-8150-45c9-b3b9-44e7dd3f33e6:image.png)
+
+## Part 1: Manual Building a K8s Cluster via kubeadm
+
+**Goal:** Understand every Kubernetes component by building the cluster manually with `kubeadm`.
+
+### What I built
+
+- 3-node cluster: 1 control plane + 2 workers, all on a bridged VM network
+- Static IP assignment via Netplan so components can always find each other
+- Hardened SSH (non-default port) and UFW firewall rules on every node
+
+### Key steps and the reasoning behind each
+
+**Disable swap** — Kubernetes scheduler relies on accurate memory metrics. Swap makes those metrics unreliable, so `kubelet` refuses to start if swap is on.
+
+**Enable kernel modules** — `overlay` and `br_netfilter` allow the OS to handle bridge-filtered packets and container overlay filesystems, which pod networking depends on.
+
+**Install containerd (not Docker)** — Since Kubernetes v1.24, Docker support was removed. `containerd` is lightweight and speaks the Container Runtime Interface (CRI) natively. One non-obvious config: set `SystemdCgroup = true` so containerd and Kubernetes agree on cgroup management.
+
+**Fix the GPG key error** — The Kubernetes apt repo now uses a newer keyring format. The fix is to download `Release.key`, convert it with `gpg --dearmor`, and store it under `/etc/apt/keyrings/`.
+
+**Install Calico over Flannel** — Flannel is simpler, but it uses VXLAN, which hides real pod IPs behind an overlay. This breaks MetalLB, because the load balancer cannot reach actual service endpoints. Calico with VXLAN disabled solves this cleanly. The MetalLB + Calico documentation was the key to resolving hours of debugging.
+
+**Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
+
+## Part 2: Ansible Automation
+
+**Goal:** Automate cluster provisioning without hiding what `kubeadm` actually does.
+
+### Design decision: keep `kubeadm init` manual and use Ansible to automate the whole process
+
+`kubeadm init` generates long, dynamic tokens and join commands that are difficult to parse reliably in Ansible. More importantly, being forced to read and copy this output reinforces understanding of the join mechanism. Everything else is automated; this step stays intentional.
+
+**Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
+
+## Part 3: Application Deployment
+
+**Goal:** Deploy real open-source applications with production-grade configuration — persistent storage, TLS, and proper traffic routing.
+
+### Applications deployed
+
+| App | Purpose |
+| --- | --- |
+| [Linkding](https://github.com/sissbruecker/linkding) | Self-hosted bookmark manager |
+| [Nextcloud](https://nextcloud.com/) | Private cloud storage (like Google Drive) |
+| [Homepage](https://github.com/gethomepage/homepage) | Internal service dashboard |
+
+### Architecture Overview
+
+![image.png](attachment:c81aaa03-8470-40da-931b-0a0275779109:image.png)
+
+Our architecture is simple but effective, including 3 nodes:
+
+- **Master Node**
+- **Worker Node 1**
+- **Worker Node 2**
+
+### Deployment workflow
+
+The deployment flow I follow most of the time:
+
+![1_6zU-w10cBrjItVfHxREk1w.webp](attachment:89d6bec7-e218-4b72-a043-781ad75d53d1:1_6zU-w10cBrjItVfHxREk1w.webp)
+
+Once everything is wired correctly following the above deployment process, traffic flows from the client server will be like this:
+
+**User → Domain Name → Public IP → Router → Ingress → Service → Pod**
+
+### Why NFS for storage
+
+Kubernetes pods are ephemeral. If a pod restarts, local data is gone. By mounting an NFS share from a dedicated server, data lives outside the cluster entirely. This also makes backup straightforward, you back up the NFS server, not individual pods.
+
+### Notable challenge: TLS with a home router
+
+Let's Encrypt uses an HTTP-01 challenge to verify domain ownership. In a home lab, this means port 80 must be forwarded from the router to the cluster's Ingress IP. Without this, the certificate request stays `pending` indefinitely. Once forwarded, certificates are issued automatically and renew without intervention.
+
+**Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
+
+## Part 4: Observability & Backup
+
+**Goal:** Build a monitoring and backup system that works while you sleep.
+
+### Observability stack
+
+```jsx
+Blackbox Exporter  →  probes HTTP endpoints (is the app up?)
+Prometheus         →  scrapes and stores metrics
+Grafana            →  visualizes metrics, sends alerts
+Telegram Bot       →  receives alert notifications
+```
+
+**Why Blackbox Exporter?** Prometheus scrapes metrics that applications expose themselves. But "is this URL returning 200?" is not a metric any app exposes — it needs an external probe. Blackbox Exporter fills that gap.
+
+**Alert rules per application (Linkding, Nextcloud, Homepage):**
+
+- CPU usage threshold
+- Memory usage threshold
+- Service availability (HTTP probe)
+
+If Linkding goes down at 1:25 AM, a Telegram message arrives within minutes.
+
+### **Backup strategy:**
+
+| Type | Frequency | Retention | Method |
+| --- | --- | --- | --- |
+| Full | Weekly (Sunday) | 8 weeks | rsync full copy |
+| Incremental | Daily | 7 days | rsync `--link-dest` |
+
+**Key design decisions:**
+
+- `-link-dest` makes incremental backups efficient: unchanged files are hard-linked from the previous snapshot rather than copied. The result is versioned daily snapshots that use only the space of what actually changed.
+
+A lock file (`/tmp/backup.lock`) prevents overlapping runs. An SSH connectivity check runs before any data transfer — if the backup server is unreachable, the job logs the error and exits cleanly rather than silently failing.
+
+**Automation with systemd timers** (not cron) — systemd provides better logging integration, dependency management, and status visibility via `systemctl status`.
+
+**Restore**
+
+Restoration is intentionally simple: specify the backup directory, run the script, data is pulled back to a local restore path.
+
+**Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
