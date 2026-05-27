@@ -3,10 +3,22 @@ A complete, hands-on journey building a production-grade Kubernetes environment 
 
 ## Why This Project Exists
 
-Most Kubernetes tutorials hand you automation tools and call it a day. You run a script, the cluster appears, and you have no idea what actually happened under the hood. That works until something breaks.
+A lot of Kubernetes tutorials focus heavily on automation.
 
-This project takes the opposite approach. **Every component is built and understood before it is automated.** The result is a full production-style K8s environment that I can deploy, debug, monitor, and recover — with confidence.
+> We run a few scripts, the cluster comes online, and everything looks quick and magical, until something breaks. At that point, it becomes difficult to troubleshoot because you never really learned what happened underneath.
+> 
 
+So for this project, I took the opposite approach.
+
+Instead of starting with automation, I first built everything manually to fully understand how each component works. After that, I automated the repetitive parts step by step.
+
+The result is a production-style Kubernetes environment that I can confidently **deploy, monitor, troubleshoot, and recover** when problems happen.
+
+---
+
+## Project Overview
+
+This repository is divided into four main parts (4 articles):
 ---
 
 ## Project Overview
@@ -23,13 +35,18 @@ This repository documents a four-part engineering series:
 ---
 
 ## Infrastructure Architecture
-
+<div style="text-align: center;">
 <img width="506" height="497" alt="螢幕擷取畫面 2026-04-18 211920" src="https://github.com/user-attachments/assets/b73014bf-cdb5-4387-8822-a0c0ad623b20" />
-
+</div>
 
 ## Part 1: Manual Building a K8s Cluster via kubeadm
 
-**Goal:** Understand every Kubernetes component by building the cluster manually with `kubeadm`.
+The goal of this section was simple:
+
+> Understand every Kubernetes component by building the cluster manually with `kubeadm`.
+> 
+
+Instead of hiding everything behind scripts, I wanted to learn what each component does and why it matters.
 
 ### What I built
 
@@ -49,21 +66,51 @@ This repository documents a four-part engineering series:
 
 **Install Calico over Flannel** — Flannel is simpler, but it uses VXLAN, which hides real pod IPs behind an overlay. This breaks MetalLB, because the load balancer cannot reach actual service endpoints. Calico with VXLAN disabled solves this cleanly. The MetalLB + Calico documentation was the key to resolving hours of debugging.
 
-📌📌📌**Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
+See the full guide here:
+
+**Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
 
 ## Part 2: Ansible Automation
 
-**Goal:** Automate cluster provisioning without hiding what `kubeadm` actually does.
+After building the Kubernetes cluster manually, the next step was automation.
+
+But I did not want automation to become a black box.
+
+The purpose of this section was:
+
+> Automate repetitive work without hiding how Kubernetes actually works underneath.
+> 
+
+So instead of using fully automated cluster installers, I used Ansible to automate only the parts I already understood manually.
 
 ### Design decision: keep `kubeadm init` manual and use Ansible to automate the whole process
 
 `kubeadm init` generates long, dynamic tokens and join commands that are difficult to parse reliably in Ansible. More importantly, being forced to read and copy this output reinforces understanding of the join mechanism. Everything else is automated; this step stays intentional.
 
-📌📌📌**Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
+### What I Learned from Automation
+
+One thing I learned quickly is that automation does not remove complexity.
+
+It only moves complexity somewhere else.
+
+If the manual process is not fully understood first, debugging Ansible playbooks becomes extremely difficult because failures are hidden behind layers of abstraction.
+
+Building manually first made troubleshooting automation much easier later on.
+
+Read the full article here:
+
+**Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
 
 ## Part 3: Application Deployment
 
-**Goal:** Deploy real open-source applications with production-grade configuration — persistent storage, TLS, and proper traffic routing.
+After the cluster itself was stable, I wanted to move beyond simple test containers.
+
+The goal here was:
+
+> Deploy real-world applications with persistent storage, TLS, and proper traffic routing.
+> 
+
+This section focused more on operating services reliably instead of just running Kubernetes itself.
 
 ### Applications deployed
 
@@ -103,22 +150,36 @@ Kubernetes pods are ephemeral. If a pod restarts, local data is gone. By mountin
 
 Let's Encrypt uses an HTTP-01 challenge to verify domain ownership. In a home lab, this means port 80 must be forwarded from the router to the cluster's Ingress IP. Without this, the certificate request stays `pending` indefinitely. Once forwarded, certificates are issued automatically and renew without intervention.
 
-📌📌📌**Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
+Explore the complete guide here:
+
+**Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
 
 ## Part 4: Observability & Backup
 
-**Goal:** Build a monitoring and backup system that works while you sleep.
+Running applications is only part of operating infrastructure.
 
-### Observability stack
+The real challenge is knowing:
 
-```jsx
-Blackbox Exporter  →  probes HTTP endpoints (is the app up?)
-Prometheus         →  scrapes and stores metrics
-Grafana            →  visualizes metrics, sends alerts
-Telegram Bot       →  receives alert notifications
-```
+- when something breaks
+- why it broke
+- whether data can be recovered afterward
 
-**Why Blackbox Exporter?** Prometheus scrapes metrics that applications expose themselves. But "is this URL returning 200?" is not a metric any app exposes — it needs an external probe. Blackbox Exporter fills that gap.
+So the goal of this section was:
+
+> Build a monitoring and backup system that continues working even when nobody is watching.
+> 
+
+### Observability stacks
+
+The monitoring stack included:
+
+- Prometheus
+- Grafana
+- Blackbox Exporter
+
+Together, they provided both internal metrics and external service monitoring.
+
+**Why Blackbox Exporter?** Prometheus scrapes metrics that applications expose themselves. But "is this URL returning 200?" is not a metric any app exposes, it needs an external probe. Blackbox Exporter fills that gap.
 
 **Alert rules per application (Linkding, Nextcloud, Homepage):**
 
@@ -141,10 +202,25 @@ If Linkding goes down at 1:25 AM, a Telegram message arrives within minutes.
 
 A lock file (`/tmp/backup.lock`) prevents overlapping runs. An SSH connectivity check runs before any data transfer — if the backup server is unreachable, the job logs the error and exits cleanly rather than silently failing.
 
-**Automation with systemd timers** (not cron) — systemd provides better logging integration, dependency management, and status visibility via `systemctl status`.
+**Why I Used systemd Timers Instead of Cron**
 
-**Restore**
+Instead of cron jobs, I used systemd timers.
 
-Restoration is intentionally simple: specify the backup directory, run the script, data is pulled back to a local restore path.
+The main reasons were:
 
-📌📌📌**Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
+- better logging
+- easier service management
+- dependency control
+- visibility through:
+
+```
+systemctl status
+```
+
+For infrastructure-related automation, systemd ended up feeling much more maintainable than traditional cron scheduling.
+
+**Restore:** Restoration is intentionally simple: specify the backup directory, run the script, data is pulled back to a local restore path.
+
+You can read the detailed article here:
+
+**Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
