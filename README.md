@@ -1,5 +1,5 @@
 # Kubernetes Cluster Building and Application Deployment with Integrated Monitoring, Alerting, and Backup Systems
-A complete, hands-on journey building a production-grade Kubernetes environment from bare metal to observability.
+
 
 ## Why This Project Exists
 
@@ -16,14 +16,10 @@ The result is a production-style Kubernetes environment that I can confidently *
 
 ---
 
-## Project Overview
+## Project Overview ## 
 
 This repository is divided into four main parts (4 articles):
----
 
-## Project Overview
-
-This repository documents a four-part engineering series:
 
 | Part | Focus | Key Technologies |
 | --- | --- | --- |
@@ -35,8 +31,8 @@ This repository documents a four-part engineering series:
 ---
 
 ## Infrastructure Architecture
-<div style="text-align: center;">
-<img width="506" height="497" alt="螢幕擷取畫面 2026-04-18 211920" src="https://github.com/user-attachments/assets/b73014bf-cdb5-4387-8822-a0c0ad623b20" />
+<div align="center">
+  <img width="506" height="497" alt="螢幕擷取畫面 2026-04-18 211920" src="https://github.com/user-attachments/assets/b73014bf-cdb5-4387-8822-a0c0ad623b20" />
 </div>
 
 ## Part 1: Manual Building a K8s Cluster via kubeadm
@@ -56,16 +52,17 @@ Instead of hiding everything behind scripts, I wanted to learn what each compone
 
 ### Key steps and the reasoning behind each
 
-**Disable swap** — Kubernetes scheduler relies on accurate memory metrics. Swap makes those metrics unreliable, so `kubelet` refuses to start if swap is on.
+**Disable swap**: Kubernetes scheduler relies on accurate memory metrics. Swap makes those metrics unreliable, so `kubelet` refuses to start if swap is on.
 
-**Enable kernel modules** — `overlay` and `br_netfilter` allow the OS to handle bridge-filtered packets and container overlay filesystems, which pod networking depends on.
+**Enable kernel modules**: `overlay` and `br_netfilter` allow the OS to handle bridge-filtered packets and container overlay filesystems, which pod networking depends on.
 
-**Install containerd (not Docker)** — Since Kubernetes v1.24, Docker support was removed. `containerd` is lightweight and speaks the Container Runtime Interface (CRI) natively. One non-obvious config: set `SystemdCgroup = true` so containerd and Kubernetes agree on cgroup management.
+**Install containerd (not Docker)**: Since Kubernetes v1.24, Docker support was removed. `containerd` is lightweight and speaks the Container Runtime Interface (CRI) natively. One non-obvious config: set `SystemdCgroup = true` so containerd and Kubernetes agree on cgroup management.
 
-**Fix the GPG key error** — The Kubernetes apt repo now uses a newer keyring format. The fix is to download `Release.key`, convert it with `gpg --dearmor`, and store it under `/etc/apt/keyrings/`.
+**Fix the GPG key error**: The Kubernetes apt repo now uses a newer keyring format. The fix is to download `Release.key`, convert it with `gpg --dearmor`, and store it under `/etc/apt/keyrings/`.
 
-**Install Calico over Flannel** — Flannel is simpler, but it uses VXLAN, which hides real pod IPs behind an overlay. This breaks MetalLB, because the load balancer cannot reach actual service endpoints. Calico with VXLAN disabled solves this cleanly. The MetalLB + Calico documentation was the key to resolving hours of debugging.
+**Install Calico over Flannel**: Flannel is simpler, but it uses VXLAN, which hides real pod IPs behind an overlay. This breaks MetalLB, because the load balancer cannot reach actual service endpoints. Calico with VXLAN disabled solves this cleanly. The MetalLB + Calico documentation was the key to resolving hours of debugging.
 
+<br>
 See the full guide here:
 
 **Github:** [Manual Building a K8s Cluster via kubeadm](https://github.com/DennisWu0/Manual-building-a-k8s-cluster-via-kubeadm)
@@ -97,6 +94,7 @@ If the manual process is not fully understood first, debugging Ansible playbooks
 
 Building manually first made troubleshooting automation much easier later on.
 
+<br>
 Read the full article here:
 
 **Github:** [Kubernetes from Zero to Automation with Ansible](https://github.com/DennisWu0/Kubernetes-from-Zero-to-Automation-with-Ansible/tree/main)
@@ -150,6 +148,7 @@ Kubernetes pods are ephemeral. If a pod restarts, local data is gone. By mountin
 
 Let's Encrypt uses an HTTP-01 challenge to verify domain ownership. In a home lab, this means port 80 must be forwarded from the router to the cluster's Ingress IP. Without this, the certificate request stays `pending` indefinitely. Once forwarded, certificates are issued automatically and renew without intervention.
 
+<br>
 Explore the complete guide here:
 
 **Article:** [From Zero to Production: Deploying Open-Source Projects on K8s (Part 1)](https://medium.com/@vuhuy999999/running-real-open-source-applications-on-kubernetes-with-monitoring-and-alerting-part-1-930daba016b0)
@@ -221,6 +220,7 @@ For infrastructure-related automation, systemd ended up feeling much more mainta
 
 **Restore:** Restoration is intentionally simple: specify the backup directory, run the script, data is pulled back to a local restore path.
 
+<br>
 You can read the detailed article here:
 
 **Article:** [From Zero to Production: Building an Observability System in K8s (Part 2)](https://medium.com/@vuhuy999999/from-zero-to-production-building-an-observability-system-in-k8s-part-2-7e32259efdeb)
